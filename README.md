@@ -1,5 +1,7 @@
 # Swarm MCP
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-blackscaletech-swarm-mcp-7f89fd82/badge.svg)](https://www.tensorblock.co/mcp/servers/github-blackscaletech-swarm-mcp-7f89fd82)
+
 Connect MCP-compatible apps to Swarm Spaces. Swarm supplies bounded context, durable work, runs, artifacts, approvals, intelligence, traces, provenance, and checkpoints through one Permit-filtered MCP endpoint.
 
 ## Connect
