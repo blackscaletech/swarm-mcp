@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.2 - 2026-12-26
+
+- Browser approval now matches Swarm Connect in light and dark mode. The
+  confirmation says when you can close the tab without assuming the app has
+  finished connecting. Canceled and invalid requests remain distinct.
+- The page still loads no scripts or external resources. No change to
+  authorization, permissions, credential storage or tool discovery.
+
 ## 0.4.1 - 2026-10-25
 
 ### Fixed

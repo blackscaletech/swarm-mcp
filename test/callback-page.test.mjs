@@ -18,8 +18,10 @@ async function assertSafePage(response, expectedTitle) {
   assert.ok(html.includes(`<h1 id="connection-title">${expectedTitle}</h1>`));
   assert.match(html, /<html lang="en">/);
   assert.match(html, /name="viewport" content="width=device-width, initial-scale=1"/);
-  assert.match(html, /class="brand">Swarm/);
-  assert.match(html, /name="color-scheme" content="light"/);
+  assert.match(html, /<main\b[^>]*>[\s\S]*Swarm[\s\S]*<\/main>/);
+  assert.match(html, /<svg class="robot" aria-hidden="true"/);
+  assert.match(html, /name="color-scheme" content="light dark"/);
+  assert.equal(html.includes('d="m8 12 2.5 2.5L16 9"'), expectedTitle === "Swarm access approved");
   assert.doesNotMatch(html, /Swarm Connect|Local app authorization|class="context"/);
   const css = html.match(/<style>([\s\S]*?)<\/style>/)?.[1];
   assert.ok(css, "Every outcome must include its local styles");
@@ -34,6 +36,7 @@ async function assertSafePage(response, expectedTitle) {
   assert.equal(response.headers.get("referrer-policy"), "no-referrer");
   assert.equal(response.headers.get("x-content-type-options"), "nosniff");
   assert.equal(response.headers.get("x-frame-options"), "DENY");
+  assert.equal(response.headers.get("cross-origin-opener-policy"), "same-origin");
   assert.equal(response.headers.get("cross-origin-resource-policy"), "same-origin");
   return html;
 }
@@ -44,9 +47,9 @@ test("valid authorization shows the Swarm handoff page without prematurely claim
   try {
     const response = await fetch(callbackURL(listener, { code }));
     assert.equal(response.status, 200);
-    const html = await assertSafePage(response, "Authorization received");
-    assert.match(html, /Return to your AI app to finish connecting/);
-    assert.doesNotMatch(html, /Swarm is connected/);
+    const html = await assertSafePage(response, "Swarm access approved");
+    assert.match(html, /You can close this tab and return to your AI app\./);
+    assert.doesNotMatch(html, /\bconnected\b/i);
     assert.equal(await completion, code);
   } finally {
     listener.close();
@@ -72,7 +75,11 @@ test("invalid callbacks show a fixed error page and cannot consume a valid autho
   const listener = await createLoopbackCallback({ issuer, state });
   const completion = listener.waitForCode();
   try {
-    for (const values of [{ code, state: "<script>untrusted</script>" }, { code, iss: "https://other.example" }, { code, extra: "unexpected" }]) {
+    for (const values of [
+      { code, state: "<script>untrusted</script>" }, { code, iss: "https://other.example" },
+      { code, extra: "unexpected" }, { code: "short" }, { code, error: "access_denied" },
+      { error: "access_denied", error_description: "<script>untrusted</script>" }
+    ]) {
       const response = await fetch(callbackURL(listener, values));
       assert.equal(response.status, 400);
       const html = await assertSafePage(response, "Unable to verify request");

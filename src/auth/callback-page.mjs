@@ -3,73 +3,88 @@ import { createHash } from "node:crypto";
 // Mirrors Swarm's public auth surface without fetching assets during the OAuth callback.
 const STYLE = `
 :root {
-  color-scheme: light;
-  --ink: #121923;
-  --muted: #3f4c5d;
-  --panel: rgba(247, 249, 251, .84);
-  --control: rgba(235, 241, 247, .58);
-  --background: #fcfdff;
+  color-scheme: light dark;
+  --surface: #fdfefe;
+  --field: rgb(21 118 198 / 4%);
+  --ink: #22272a;
+  --muted: #626b70;
+  --mark: #e1e4e4;
 }
-* { box-sizing: border-box; }
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surface: #1b211f;
+    --field: rgb(102 189 248 / 4%);
+    --ink: #e5ebe7;
+    --muted: #a8b4ae;
+    --mark: #363f3b;
+  }
+}
 body {
+  box-sizing: border-box;
   margin: 0;
   min-height: 100vh;
   min-height: 100svh;
   display: grid;
   place-items: center;
-  padding: 32px 20px;
+  padding: 24px 20px;
   color: var(--ink);
-  background: radial-gradient(ellipse at 15% 20%, rgba(28, 39, 54, .04), transparent 60%),
-    radial-gradient(ellipse at 85% 80%, rgba(24, 53, 45, .035), transparent 60%), var(--background);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  background: radial-gradient(ellipse 70% 68% at 49% 54%, var(--field), transparent), var(--surface);
+  font: 400 .875rem/1.55 "Helvetica Neue", Helvetica, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-.panel {
-  width: min(100%, 480px);
-  padding: 44px 40px 48px;
-  border: 1px solid rgba(18, 25, 35, .058);
-  border-radius: 26px;
-  background: var(--panel);
-  box-shadow: 0 34px 96px rgba(17, 24, 39, .11), inset 0 1px 0 rgba(255, 255, 255, .62);
-  -webkit-backdrop-filter: blur(34px) saturate(116%);
-  backdrop-filter: blur(34px) saturate(116%);
-  text-align: center;
-}
-.brand { margin: 0 0 36px; font-size: 28px; font-weight: 400; letter-spacing: -.9px; }
-.heading { display: flex; align-items: center; justify-content: center; gap: 10px; }
-.symbol {
+main {
+  --size: clamp(160px, min(12.75vw, 20svh), 186px);
   display: grid;
-  place-items: center;
-  flex: 0 0 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: var(--control);
-  color: var(--muted);
+  grid-template-columns: calc(.82 * var(--size)) minmax(0, auto);
+  align-items: center;
+  column-gap: clamp(14px, 1.7vw, 28px);
+  overflow-wrap: anywhere;
 }
-.symbol svg { width: 17px; height: 17px; }
-h1 { margin: 0; font-size: 24px; line-height: 1.3; font-weight: 500; letter-spacing: -.5px; overflow-wrap: anywhere; }
-.message { color: var(--muted); font-size: 15px; line-height: 1.65; max-width: 320px; margin: 16px auto 0; }
-@media (max-width: 420px) {
-  body { padding: 24px 16px; }
-  .panel { border-radius: 24px; padding: 36px 24px 40px; }
-  h1 { font-size: 22px; }
+.robot {
+  width: var(--size);
+  margin-inline-start: calc(-.18 * var(--size));
+  color: var(--mark);
+}
+h1 { font-size: 1.125rem; font-weight: 400; line-height: 1.35; margin: 0; }
+p { color: var(--muted); margin: 12px 0 0; text-wrap: balance; }
+@media (max-width: 760px) {
+  main { --size: 64px; column-gap: 10px; }
+  .copy { display: contents; }
+  h1 { padding-top: calc(var(--size) / 12); }
+  p { grid-column: 2; margin-top: 19px; position: relative; max-width: 32ch; }
+  /* Connect the robot's feet to the first line, even when the message wraps. */
+  p::before {
+    content: "";
+    position: absolute;
+    left: -42px;
+    top: -20px;
+    width: 34px;
+    height: calc(20px + .5lh);
+    border: solid var(--mark);
+    border-width: 0 0 1px 1px;
+    border-bottom-left-radius: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .status { animation: appear 380ms cubic-bezier(.32, 0, .24, 1); }
+  @keyframes appear { from { opacity: 0; } }
 }
 `;
 const STYLE_HASH = createHash("sha256").update(STYLE).digest("base64");
 const STATES = Object.freeze({
   received: {
-    title: "Authorization received",
-    message: "Return to your AI app to finish connecting. You can close this tab.",
-    icon: '<path d="m7 12 3 3 7-7"/><path d="M12 3 4 6v6c0 4 8 9 8 9s8-5 8-9V6l-8-3Z"/>'
+    title: "Swarm access approved",
+    message: "You can close this tab and return to your AI app.",
+    icon: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>'
   },
   canceled: {
     title: "Connection canceled",
-    message: "Your app was not connected. Return to your app to try again, or close this tab.",
-    icon: '<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/>'
+    message: "Return to your app to try connecting to Swarm again.",
+    icon: '<circle cx="12" cy="12" r="9"/><path d="m5.64 5.64 12.72 12.72"/>'
   },
   failed: {
     title: "Unable to verify request",
-    message: "Return to your app and start a new connection. You can close this tab.",
+    message: "Return to your app and start a new Swarm connection.",
     icon: '<path d="M12 3 4 6v6c0 4 8 9 8 9s8-5 8-9V6l-8-3Z"/><path d="M12 8v5m0 3v.01"/>'
   }
 });
@@ -83,18 +98,21 @@ export function writeCallbackPage(response, status, state) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="light dark">
 <title>${page.title} | Swarm</title>
 <style>${STYLE}</style>
 </head>
 <body>
-<main class="panel" aria-labelledby="connection-title">
-  <p class="brand">Swarm</p>
-  <header class="heading">
-    <span class="symbol" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${page.icon}</svg></span>
+<main aria-labelledby="connection-title">
+  <svg class="robot" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="6" y="8" width="12" height="10" rx="3"/>
+    <path d="M12 4v4M9 13h.01M15 13h.01M8 18l-2 2M16 18l2 2"/>
+    <svg class="status" x="77%" y="5%" width="20%" height="20%" viewBox="0 0 24 24">${page.icon}</svg>
+  </svg>
+  <div class="copy">
     <h1 id="connection-title">${page.title}</h1>
-  </header>
-  <p class="message">${page.message}</p>
+    <p>${page.message}</p>
+  </div>
 </main>
 </body>
 </html>`;
