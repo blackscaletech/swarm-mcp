@@ -1,6 +1,6 @@
 {
   "name": "@blackscaletech/swarm-mcp",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Secure stdio bridge for connecting MCP clients to Swarm.",
   "homepage": "https://swarm.services",
   "repository": {

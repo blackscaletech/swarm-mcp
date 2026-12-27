@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 - 2026-12-27
 
 - The stdio bridge can initialize and answer ping without a local credential
   store. Disconnected clients can read bundled guidance but cannot list or
