@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The stdio bridge can initialize and answer ping without a local credential
+  store. Disconnected clients can read bundled guidance but cannot list or
+  call Swarm tools or read remote resources.
+- Clarify when Swarm is useful in the connection instructions.
+
 ## 0.4.2 - 2026-12-26
 
 - Browser approval now matches Swarm Connect in light and dark mode. The

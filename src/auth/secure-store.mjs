@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { credentialAccount } from "../config/runtime.mjs";
 import { parseCredential, serializeCredential } from "./credential.mjs";
 import { withCredentialLock } from "./credential-lock.mjs";
+import { CredentialStateError, LocalAccessUnavailable } from "./credential-errors.mjs";
 import { linuxCredentialStore } from "./stores/linux.mjs";
 import { macOSCredentialStore } from "./stores/macos.mjs";
 import { windowsCredentialStore } from "./stores/windows.mjs";
@@ -62,8 +63,10 @@ export function createSecureCredentialStore(config, options = {}) {
         await pendingStore.remove();
         await intentStore.remove();
       };
+      let checkedStore = false;
       try {
         let current = recover ? await readCurrent() : Boolean(await currentStore.load());
+        checkedStore = true;
         let intent = recover ? await readIntent() : Boolean(await intentStore.load());
         if (recover && intent) {
           if (intent.kind === "disconnect") {
@@ -124,6 +127,9 @@ export function createSecureCredentialStore(config, options = {}) {
         };
         return await operation(tx);
       } catch (error) {
+        if (checkedStore && error instanceof LocalAccessUnavailable) {
+          throw new CredentialStateError("Swarm secure credential store became unavailable. Retry later.");
+        }
         if (error instanceof CredentialStateError) throw error;
         throw new CredentialStateError("Swarm secure credential store is unavailable or local recovery could not be persisted. Retry later; if recovery remains unavailable, explicitly disconnect and connect again.");
       }
@@ -150,7 +156,7 @@ export function createSecureCredentialStore(config, options = {}) {
   };
 }
 
-export class CredentialStateError extends Error {}
+export { CredentialStateError };
 
 const ALREADY_CONNECTED = "This profile is already connected. To replace local access, explicitly run `swarm-mcp disconnect`, then `swarm-mcp connect`. Revoke old access in Swarm if required.";
 

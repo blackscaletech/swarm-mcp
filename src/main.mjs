@@ -33,7 +33,6 @@ try {
         : "Not connected. Run `swarm-mcp connect`.\n");
     } else {
       const tokenManager = new TokenManager({ config, store });
-      await tokenManager.accessToken();
       const remoteClient = new RemoteMCPClient({ config, tokenManager });
       await runStdio(new SwarmMCPServer({ config, remoteClient, secureStoreName: store.name }));
     }

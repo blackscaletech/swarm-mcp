@@ -20,6 +20,8 @@ npx -y @blackscaletech/swarm-mcp@0.4.2 connect
 
 Then add the stdio command from [the examples](examples). The package stores rotating Swarm access in macOS Keychain, Windows Credential Manager, or Linux Secret Service. It does not create a token file or accept a token environment variable.
 
+The bridge can start without a connection. Until you connect, it lists local guidance but no Swarm tools. After connecting, refresh the tool list or restart your app if it caches discovery. On a server without secure credential storage, use the remote MCP URL above with a client that supports OAuth.
+
 ## Use
 
 One connection can use several selected Spaces. Space-scoped tools accept an explicit `space_id`; `SWARM_SPACE_ID` is only a non-authoritative convenience default for tools whose discovered schema accepts that argument. Resource-ID tools are left unchanged. Swarm reauthorizes every operation against current Permits and resource scope.

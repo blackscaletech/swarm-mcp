@@ -19,7 +19,9 @@ Remote MCP is preferred. The package exists only for clients that require stdio.
 - `src/prompts`: continuity guidance.
 - `src/resources`: sanitized local status and security guidance.
 
-The package has no local tool registry. `tools/list` comes from the remote endpoint after current Permit resolution, so stdio and remote clients see the same capability-filtered definitions. `tools/call` is revalidated by Swarm even if a client bypasses local discovery.
+The package has no local tool registry. The stdio transport can initialize and answer ping before a connection exists. Without local access, discovery returns no tools and only local resources and prompts. Each remote request checks the current credential, so a new discovery request can pick up a connection without restarting the bridge.
+
+Once connected, `tools/list` comes from the remote endpoint after current Permit resolution, so stdio and remote clients see the same capability-filtered definitions. `tools/call` is revalidated by Swarm even if a client bypasses local discovery.
 
 One OAuth grant creates one client Identity and rotating refresh family. The user selects one or more Spaces during browser authorization. Each tool invocation remains scoped to one explicit Space unless Swarm exposes a separately registered cross-Space Command.
 

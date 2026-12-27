@@ -29,7 +29,9 @@ The package does not trust MCP client metadata, tool arguments, Space content, m
 
 ## Platform notes
 
-macOS uses Keychain generic passwords. Windows uses a generic Credential Manager record through the native Credential API. Linux uses Secret Service through `secret-tool`. If the required facility or executable is missing, startup fails closed and directs the user to remote MCP.
+macOS uses Keychain generic passwords. Windows uses a generic Credential Manager record through the native Credential API. Linux uses Secret Service through `secret-tool`. Local MCP initialization, ping and bundled guidance do not require credentials. They do not attest to a working Swarm connection.
+
+Without local access, the first catalog page contains no tools and only bundled resources. Remote reads, tool calls and catalog continuations require authenticated access. Failed refreshes and incomplete credential recovery return errors, not successful empty pages. There is no fallback credential store.
 
 The Windows PowerShell adapter receives the credential on stdin and invokes only the native Credential API. The credential never appears in the PowerShell command arguments. macOS sends a base64-encoded credential through the `security` interactive stdin channel; Linux Secret Service reads the secret from stdin.
 

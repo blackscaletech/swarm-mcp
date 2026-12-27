@@ -3,6 +3,7 @@ import { mkdir, lstat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { CommandFailure } from "./command-runner.mjs";
+import { LocalAccessUnavailable } from "./credential-errors.mjs";
 import { UNIX_LOCK_SCRIPT, WINDOWS_LOCK_SCRIPT } from "./lock-scripts.mjs";
 
 const LOCK_ERROR = "Swarm credential ownership is unavailable. Retry later; no local access was changed.";
@@ -27,18 +28,24 @@ export async function withCredentialLock(account, operation, { signal, waitMs = 
       child = spawn("/usr/bin/perl", ["-e", UNIX_LOCK_SCRIPT, join(root, `${account}.lock`)],
         { stdio: ["pipe", "pipe", "pipe"] });
     }
-  } catch {
+  } catch (error) {
+    // A read-only container with no home can return ENOENT on recursive mkdir.
+    if (["EROFS", "EACCES", "ENOENT"].includes(error.code)) throw new LocalAccessUnavailable(LOCK_ERROR);
     throw new Error(LOCK_ERROR);
   }
   let active = true;
+  let acquired = false;
   let pending;
   let buffer = "";
   const controller = new AbortController();
   const closed = new Promise((resolve) => child.once("close", () => { active = false; resolve(); }));
-  const fail = () => {
+  const fail = (reason) => {
     active = false;
     controller.abort();
-    pending?.reject(new Error(LOCK_ERROR));
+    // Missing Perl modules exit with ENOENT (2). Lock checks exit with 1.
+    // Never downgrade a failed lock check or the loss of an acquired lock.
+    const missingBroker = reason?.code === "ENOENT" || (process.platform !== "win32" && reason === 2);
+    pending?.reject(!acquired && missingBroker ? new LocalAccessUnavailable(LOCK_ERROR) : new Error(LOCK_ERROR));
     pending = null;
   };
   child.on("error", fail);
@@ -60,7 +67,6 @@ export async function withCredentialLock(account, operation, { signal, waitMs = 
   });
   const receive = () => new Promise((resolve, reject) => { pending = { resolve, reject }; });
   const ready = receive();
-  let acquired = false;
   const cancel = () => {
     controller.abort();
     if (!acquired) { pending?.reject(new Error(CANCEL_ERROR)); child.kill("SIGKILL"); }

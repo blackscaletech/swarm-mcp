@@ -1,4 +1,5 @@
 import { PACKAGE_VERSION } from "../package-info.mjs";
+import { LocalAccessUnavailable } from "../auth/credential-errors.mjs";
 import { CLIENT_INFO_META_KEY, MAX_REMOTE_RESPONSE_BYTES, NATIVE_PROTOCOL_VERSION } from "../protocol/constants.mjs";
 import { fetchJSONBounded, isRecord } from "./bounded-fetch.mjs";
 
@@ -12,15 +13,27 @@ export class RemoteMCPClient {
     this.spaceScopedTools = new Set();
   }
 
+  async #accessToken(rejectedToken) {
+    try {
+      return await this.tokenManager.accessToken(rejectedToken ? { forceRefresh: true, rejectedToken } : undefined);
+    } catch (error) {
+      this.spaceScopedTools.clear();
+      if (rejectedToken && error instanceof LocalAccessUnavailable) throw new Error("Swarm access changed during refresh");
+      throw error;
+    }
+  }
+
   async request(message) {
+    const token = await this.#accessToken();
     const native = nativeRequest(message, this.config.defaultSpaceId, this.spaceScopedTools);
-    let token = await this.tokenManager.accessToken();
     let result = await this.send(native, token);
     if (result.response.status === 401) {
-      token = await this.tokenManager.accessToken({ forceRefresh: true, rejectedToken: token });
-      result = await this.send(native, token);
+      result = await this.send(native, await this.#accessToken(token));
+      if (result.response.status === 401) {
+        this.spaceScopedTools.clear();
+        throw new Error("Swarm access is no longer active. Explicitly run `swarm-mcp disconnect`, then `swarm-mcp connect`.");
+      }
     }
-    if (result.response.status === 401) throw new Error("Swarm access is no longer active. Explicitly run `swarm-mcp disconnect`, then `swarm-mcp connect`.");
     if (!isRecord(result.value) || result.value.jsonrpc !== "2.0" || !sameID(result.value.id, message.id)) {
       throw new Error("Swarm returned an invalid MCP response");
     }

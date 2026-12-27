@@ -1,4 +1,5 @@
 import { CommandFailure, runCommand } from "../command-runner.mjs";
+import { LocalAccessUnavailable } from "../credential-errors.mjs";
 
 const SERVICE = "com.blackscale.swarm.mcp";
 
@@ -11,6 +12,9 @@ export function linuxCredentialStore(config, runner = runCommand) {
         const result = await runner("secret-tool", ["lookup", ...attributes]);
         return result.stdout.trim() || null;
       } catch (error) {
+        if (error instanceof CommandFailure && error.unavailable) {
+          throw new LocalAccessUnavailable("Linux Secret Service is unavailable. Use Swarm's remote MCP URL instead.");
+        }
         if (error instanceof CommandFailure && error.code === 1) return null;
         throw unavailable(error);
       }

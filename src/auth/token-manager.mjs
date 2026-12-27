@@ -1,7 +1,7 @@
 import { createCredential, credentialExpiresSoon } from "./credential.mjs";
 import { withRequestTimeout } from "../swarm-api/request-timeout.mjs";
 import { refreshAccess } from "./oauth-token.mjs";
-import { CredentialStateError } from "./secure-store.mjs";
+import { CredentialStateError, LocalAccessUnavailable } from "./credential-errors.mjs";
 
 export class TokenManager {
   constructor({ config, store, fetchImpl = fetch, now = () => Date.now() }) {
@@ -15,11 +15,11 @@ export class TokenManager {
 
   async accessToken({ forceRefresh = false, rejectedToken, signal } = {}) {
     const observed = rejectedToken || this.credential?.accessToken;
-    return this.store.transaction(async (tx) => {
+    const token = await this.store.transaction(async (tx) => {
       const current = tx.load();
       if (!current) {
         this.credential = null;
-        throw new CredentialStateError("Swarm is not connected. Run `swarm-mcp connect` first.");
+        return null;
       }
       // A newer generation already resolves a 401 for an older access token.
       const needsRefresh = credentialExpiresSoon(current, this.now()) ||
@@ -28,6 +28,8 @@ export class TokenManager {
       if (tx.signal.aborted) throw new CredentialStateError("Swarm credential operation was cancelled.");
       return this.credential.accessToken;
     }, { signal });
+    if (token === null) throw new LocalAccessUnavailable("Swarm is not connected. Run `swarm-mcp connect` first.");
+    return token;
   }
 
   async refresh(options = {}) {
