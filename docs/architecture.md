@@ -23,6 +23,6 @@ The package has no local tool registry. The stdio transport can initialize and a
 
 Once connected, `tools/list` comes from the remote endpoint after current Permit resolution, so stdio and remote clients see the same capability-filtered definitions. `tools/call` is revalidated by Swarm even if a client bypasses local discovery.
 
-One OAuth grant creates one client Identity and rotating refresh family. The user selects one or more Spaces during browser authorization. Each tool invocation remains scoped to one explicit Space unless Swarm exposes a separately registered cross-Space Command.
+During browser authorization, the user can grant access to existing or future Spaces and separately approve creation in an Entity. A creation-only connection can have no visible Spaces. The remote service checks the approved Entity for creation, the relevant Space for work and access to every protected source for cross-Space operations. The bridge does not create grants or decide which tools are available.
 
 No transcript, Artifact body, model payload, provider credential, or Swarm bearer credential is authoritative in this process. Canonical state remains in Swarm services and storage.
